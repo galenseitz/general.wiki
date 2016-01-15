@@ -1,6 +1,6 @@
 # Problem
-Seagate firmware tool dl_sea_fw does not work with CentOS 7 (and probably most modern distros).
-This article describes how to do a firmware update of a Seagate harddisk using linux. 
+Seagate firmware tool `dl_sea_fw` does not work with CentOS 7 (and probably most modern distros).
+This article describes how to do a firmware update of a Seagate harddisk using Linux. 
 
 Successfully tested with an with 2TB Seagate Barracuda 7200.14 (AF) ST2000DM001-1CH164 disk.
 
@@ -15,6 +15,20 @@ Ok, you have been warned. I successfully updated my firmware as follows:
   * obtain firmware update from Seagate website (in my case: SeagateFirmwareUpdate.Barracuda-GrenadaBP-CC29-CC49.sg-SFX)
   * extract firmware LOD files (see combination of awk and tail command below)
   * update disk with linux hdparm tool
+
+# Extracting firmware LOD files from the SFX-Archive
+The firmware is stored in a self-extracting archive. To untar it, we need the offset of the gzipped tar file inside the SFX-File:
+
+        $ awk '/^__ARCHIVE_BELOW__/ {print NR + 1; exit 0;}' SeagateFirmwareUpdate.Barracuda-GrenadaBP-CC29-CC49.sg-SFX
+        82
+
+Using this offset (82), we can now extract the LOD-files cotaining the actual firmware:
+
+        $ tail -n+82 SeagateFirmwareUpdate.Barracuda-GrenadaBP-CC29-CC49.sg-SFX |tar xvfz -
+        $ ls *.LOD
+        GBP1TBCC49.LOD  GBP2TBCC29.LOD  GBP3TBCC29.LOD
+
+Having the 2TB variant of the disk, I proceed with the `GBP2TBCC29.LOD` file.
 
 # Detail transcript of sample update session
 
@@ -61,3 +75,5 @@ Ok, you have been warned. I successfully updated my firmware as follows:
 	SATA Version is:  SATA 3.1, 6.0 Gb/s (current: 6.0 Gb/s)
 	Local Time is:    Sat Dec  5 20:01:07 2015 CET
 	...
+
+As you can see, the Firmware version changed from "CC26" to "CC29".
