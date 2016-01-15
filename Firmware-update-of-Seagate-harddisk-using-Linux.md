@@ -16,7 +16,8 @@ Ok, you have been warned. I successfully updated my firmware as follows:
   * extract firmware LOD files (see combination of awk and tail command below)
   * update disk with linux hdparm tool
 
-# Extracting firmware LOD files from the SFX-Archive
+# Update Process
+## Extracting firmware LOD files from the SFX-Archive
 The firmware is stored in a self-extracting archive. To untar it, we need the offset of the gzipped tar file inside the SFX-File:
 
         $ awk '/^__ARCHIVE_BELOW__/ {print NR + 1; exit 0;}' SeagateFirmwareUpdate.Barracuda-GrenadaBP-CC29-CC49.sg-SFX
@@ -29,6 +30,11 @@ Using this offset (82), we can now extract the LOD-files cotaining the actual fi
         GBP1TBCC49.LOD  GBP2TBCC29.LOD  GBP3TBCC29.LOD
 
 Having the 2TB variant of the disk, I proceed with the `GBP2TBCC29.LOD` file.
+## Updating the firmware
+The firmware is updated using the `hdparm` tool:
+        
+        $ sudo hdparm --yes-i-know-what-i-am-doing --please-destroy-my-drive --fwdownload GBP2TBCC29.LOD /dev/sdf
+        ........ Done.
 
 # Detail transcript of sample update session
 
