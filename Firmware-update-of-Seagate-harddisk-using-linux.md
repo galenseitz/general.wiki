@@ -1,6 +1,8 @@
 # Problem
 Seagate firmware tool dl_sea_fw does not work with CentOS 7 (and probably most modern distros).
-This article describes how to do a firmware update of a Seagate harddisk using linux. Successfully tested with an with 2TB Seagate Barracuda 7200.14 (AF) ST2000DM001-1CH164 disk.
+This article describes how to do a firmware update of a Seagate harddisk using linux. 
+
+Successfully tested with an with 2TB Seagate Barracuda 7200.14 (AF) ST2000DM001-1CH164 disk.
 
 
 ***
@@ -8,7 +10,7 @@ This article describes how to do a firmware update of a Seagate harddisk using l
 ***
 
 # Steps to perform
-Ok, you have been warned. But i successfully updated my firmware as follows:
+Ok, you have been warned. I successfully updated my firmware as follows:
   * make backup of all your data
   * obtain firmware update from Seagate website (in my case: SeagateFirmwareUpdate.Barracuda-GrenadaBP-CC29-CC49.sg-SFX)
   * extract firmware LOD files (see combination of awk and tail command below)
