@@ -1,1 +1,1 @@
-Welcome to the general wiki!
+Collection of general tips and tricks I collected over the time.
