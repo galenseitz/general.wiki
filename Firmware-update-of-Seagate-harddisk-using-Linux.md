@@ -12,6 +12,7 @@ Successfully tested with an with 2TB Seagate Barracuda 7200.14 (AF) ST2000DM001-
 # Steps to perform
 Ok, you have been warned. I successfully updated my firmware as follows:
   * make backup of all your data
+  * unmount disk
   * obtain firmware update from Seagate website (in my case: SeagateFirmwareUpdate.Barracuda-GrenadaBP-CC29-CC49.sg-SFX)
   * extract firmware LOD files (see combination of awk and tail command below)
   * update disk with linux hdparm tool
