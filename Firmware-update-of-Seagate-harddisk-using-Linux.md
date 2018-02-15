@@ -115,6 +115,9 @@ SATA Version is:  SATA 2.6, 3.0 Gb/s
 Local Time is:    Thu Feb 15 10:25:41 2018 PST
 SMART support is: Available - device has SMART capability.
 SMART support is: Enabled
+
+$ sudo umount /tmp/image
+$ sudo umount /tmp/iso
 ```
 
 As you can see, the Firmware version changed from "CC46" to "CC49".
