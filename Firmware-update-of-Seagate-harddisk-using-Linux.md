@@ -1,8 +1,7 @@
 # Problem
-Seagate firmware tool `dl_sea_fw` does not work with CentOS 7 (and probably most modern distros).
-This article describes how to do a firmware update of a Seagate harddisk using Linux. 
+Seagate firmware tool `dl_sea_fw` does not work with CentOS 7 (and probably most modern distros).  This article describes how to do a firmware update of a Seagate harddisk using Linux, and is based on a github [wiki](https://github.com/jandelgado/general/wiki/Firmware-update-of-Seagate-harddisk-using-Linux) by jandelgado.  The jandelgado wiki shows how to extract the firmware from a .sg-SFX file.  This wiki shows how to find the firmware in a Seagate .iso file.
 
-Successfully tested with an with 2TB Seagate Barracuda 7200.14 (AF) ST2000DM001-1CH164 disk.
+Successfully tested with an with 500GB Seagate Barracuda 7200.12 disk.
 
 
 ***
@@ -13,74 +12,104 @@ Successfully tested with an with 2TB Seagate Barracuda 7200.14 (AF) ST2000DM001-
 Ok, you have been warned. I successfully updated my firmware as follows:
   * make backup of all your data
   * unmount disk
-  * obtain firmware update from Seagate website (in my case: SeagateFirmwareUpdate.Barracuda-GrenadaBP-CC29-CC49.sg-SFX)
-  * extract firmware LOD files (see combination of awk and tail command below)
+  * obtain firmware update from Seagate website (in my case: Barracuda12-ALL-CC49.iso)
+  * extract firmware LOD files
   * update disk with linux hdparm tool
 
 # Update Process
-## Extracting firmware LOD files from the SFX-Archive
-The firmware is stored in a self-extracting archive. To untar it, we need the offset of the gzipped tar file inside the SFX-File:
+## Extracting firmware LOD files from the iso image
+The firmware is stored in a CD-ROM .iso image.  To extract it, we need to perform two loopback mounts and then unzip the firmware file.
 
-        $ awk '/^__ARCHIVE_BELOW__/ {print NR + 1; exit 0;}' SeagateFirmwareUpdate.Barracuda-GrenadaBP-CC29-CC49.sg-SFX
-        82
+    $ mkdir /tmp/iso
+    $ sudo mount -r -o loop /tmp/Barracuda12-ALL-CC49.iso /tmp/iso
+    $ mkdir /tmp/image
+    $ sudo mount -r -o loop /tmp/iso/PH-CC49.ima /tmp/image
+    $ mkdir /tmp/firmware
+    $ unzip /tmp/image/LOD.zip -d /tmp/firmware
+    $ ls /tmp/firmware/
+    flash-m.bat  model.lst  PHCC491H.LOD  PHCC492H.LOD  PHCC494H.LOD  PH-CC49.CFS
 
-Using this offset (82), we can now extract the LOD-files cotaining the actual firmware:
+According some postings found on the web, the 1H|2H|4H in the .LOD filenames refer to the number of heads in the disk.  Examining the Seagate specs for the Barracuda 7200.12, I confirmed that my 500GB disk has two heads, so I used the `PHCC492H.LOD` file.
 
-        $ tail -n+82 SeagateFirmwareUpdate.Barracuda-GrenadaBP-CC29-CC49.sg-SFX |tar xvfz -
-        $ ls *.LOD
-        GBP1TBCC49.LOD  GBP2TBCC29.LOD  GBP3TBCC29.LOD
-
-Having the 2TB variant of the disk, I proceed with the `GBP2TBCC29.LOD` file.
 ## Updating the firmware
 The firmware is updated using the `hdparm` tool:
         
-        $ sudo hdparm --yes-i-know-what-i-am-doing --please-destroy-my-drive --fwdownload GBP2TBCC29.LOD /dev/sdf
+        $ sudo hdparm --yes-i-know-what-i-am-doing --please-destroy-my-drive --fwdownload /tmp/firmware/PHCC492H.LOD /dev/sdb
         ........ Done.
 
 # Detail transcript of sample update session
 
-    $ sudo smartctl -i /dev/sdf
-	smartctl 6.2 2013-07-26 r3841 [x86_64-linux-4.3.0usbcon.jd.x86_64] (local build)
-	Copyright (C) 2002-13, Bruce Allen, Christian Franke, www.smartmontools.org  
-        
-	=== START OF INFORMATION SECTION ===
-	Model Family:     Seagate Barracuda 7200.14 (AF)
-	Device Model:     ST2000DM001-1CH164
-	Serial Number:    XXXXXXXX
-	LU WWN Device Id: X XXXXXX XXXXXXXX
-	Firmware Version: CC26
-	User Capacity:    2,000,398,934,016 bytes [2.00 TB]
-	Sector Sizes:     512 bytes logical, 4096 bytes physical
-	Rotation Rate:    7200 rpm
-	Device is:        In smartctl database [for details use: -P show]
-	ATA Version is:   ATA8-ACS T13/1699-D revision 4
-	SATA Version is:  SATA 3.0, 6.0 Gb/s (current: 6.0 Gb/s)
-	Local Time is:    Sat Dec  5 19:39:35 2015 CET
-        
-	==> WARNING: A firmware update for this drive may be available,
-	see the following Seagate web pages:
-	http://knowledge.seagate.com/articles/en_US/FAQ/207931en
-	http://knowledge.seagate.com/articles/en_US/FAQ/223651en
+  $ sudo smartctl -i /dev/sdb
+  smartctl 6.2 2017-02-27 r4394 [x86_64-linux-3.10.0-693.17.1.el7.x86_64] (local build)
+  Copyright (C) 2002-13, Bruce Allen, Christian Franke, www.smartmontools.org
 
-	SMART support is: Available - device has SMART capability.
-	SMART support is: Enabled
-	$ awk '/^__ARCHIVE_BELOW__/ {print NR + 1; exit 0;}' SeagateFirmwareUpdate.Barracuda-GrenadaBP-CC29-CC49.sg-SFX
-	82
-	$ tail -n+82 SeagateFirmwareUpdate.Barracuda-GrenadaBP-CC29-CC49.sg-SFX |tar xvfz -
-	$ ls *.LOD
-	GBP1TBCC49.LOD  GBP2TBCC29.LOD  GBP3TBCC29.LOD
-	$ sudo hdparm --yes-i-know-what-i-am-doing --please-destroy-my-drive --fwdownload GBP2TBCC29.LOD /dev/sdf
-	........ Done.
-	$ sudo smartctl -i /dev/sdf
-	...
-	Firmware Version: CC29
-	User Capacity:    2,000,398,934,016 bytes [2.00 TB]
-	Sector Sizes:     512 bytes logical, 4096 bytes physical
-	Rotation Rate:    7200 rpm
-	Device is:        In smartctl database [for details use: -P show]
-	ATA Version is:   ACS-2, ACS-3 T13/2161-D revision 3b
-	SATA Version is:  SATA 3.1, 6.0 Gb/s (current: 6.0 Gb/s)
-	Local Time is:    Sat Dec  5 20:01:07 2015 CET
-	...
+  === START OF INFORMATION SECTION ===
+  Model Family:     Seagate Barracuda 7200.12
+  Device Model:     ST3500418AS
+  Serial Number:    5VMLXYDE
+  LU WWN Device Id: 5 000c50 02ef094b6
+  Firmware Version: CC46
+  User Capacity:    500,107,862,016 bytes [500 GB]
+  Sector Size:      512 bytes logical/physical
+  Rotation Rate:    7200 rpm
+  Device is:        In smartctl database [for details use: -P show]
+  ATA Version is:   ATA8-ACS T13/1699-D revision 4
+  SATA Version is:  SATA 2.6, 3.0 Gb/s
+  Local Time is:    Thu Feb 15 09:29:12 2018 PST
 
-As you can see, the Firmware version changed from "CC26" to "CC29".
+  ==> WARNING: A firmware update for this drive may be available,
+  see the following Seagate web pages:
+  http://knowledge.seagate.com/articles/en_US/FAQ/207931en
+  http://knowledge.seagate.com/articles/en_US/FAQ/213891en
+
+  SMART support is: Available - device has SMART capability.
+  SMART support is: Enabled
+
+  $ mkdir /tmp/iso
+  $ sudo mount -r -o loop /tmp/Barracuda12-ALL-CC49.iso /tmp/iso
+  $ ls /tmp/iso
+  Autorun.inf  drivedetect.exe  PH-CC49.ima  seglogo.ico
+  BCDW         FreeDOS          README.txt
+  $ mkdir /tmp/image
+  $ sudo mount -r -o loop /tmp/iso/PH-CC49.ima /tmp/image
+  $ ls /tmp/image
+  COMMAND.COM  FDCONFIG.SYS  HIMEM.EXE   LOD.zip    SFLASH.ZIP  UNZIP.EXE
+  FDAUTO.BAT   FINDTDSK.EXE  KERNEL.SYS  NANSI.SYS  TDSK.EXE
+  $ mkdir /tmp/firmware
+  $ unzip /tmp/image/LOD.zip -d /tmp/firmware
+  Archive:  /tmp/image/LOD.zip
+    inflating: /tmp/firmware/flash-m.bat  
+    inflating: /tmp/firmware/model.lst  
+    inflating: /tmp/firmware/PHCC492H.LOD  
+    inflating: /tmp/firmware/PH-CC49.CFS  
+    inflating: /tmp/firmware/PHCC494H.LOD  
+    inflating: /tmp/firmware/PHCC491H.LOD  
+  $ ls /tmp/firmware/
+  flash-m.bat  model.lst  PHCC491H.LOD  PHCC492H.LOD  PHCC494H.LOD  PH-CC49.CFS
+  $ sudo hdparm --yes-i-know-what-i-am-doing --please-destroy-my-drive --fwdownload /tmp/firmware/PHCC492H.LOD /dev/sdb
+
+  /dev/sdb:
+  fwdownload: xfer_mode=3 min=1 max=1 size=512
+  .............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................. Done.
+  $ sudo smartctl -i /dev/sdb
+  smartctl 6.2 2017-02-27 r4394 [x86_64-linux-3.10.0-693.17.1.el7.x86_64] (local build)
+  Copyright (C) 2002-13, Bruce Allen, Christian Franke, www.smartmontools.org
+
+  === START OF INFORMATION SECTION ===
+  Model Family:     Seagate Barracuda 7200.12
+  Device Model:     ST3500418AS
+  Serial Number:    5VMLXYDE
+  LU WWN Device Id: 5 000c50 02ef094b6
+  Firmware Version: CC49
+  User Capacity:    500,107,862,016 bytes [500 GB]
+  Sector Size:      512 bytes logical/physical
+  Rotation Rate:    7200 rpm
+  Device is:        In smartctl database [for details use: -P show]
+  ATA Version is:   ATA8-ACS T13/1699-D revision 4
+  SATA Version is:  SATA 2.6, 3.0 Gb/s
+  Local Time is:    Thu Feb 15 10:25:41 2018 PST
+  SMART support is: Available - device has SMART capability.
+  SMART support is: Enabled
+
+
+As you can see, the Firmware version changed from "CC46" to "CC49".
